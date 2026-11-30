@@ -12,7 +12,7 @@ Explore: **[Ecoverde Unit Finder](https://ecoverde-unit-finder.vercel.app/)**
 - Drag the start point to simulate a different origin.
 - Re-route by marking a road segment to avoid, then tap the marker again to remove that avoidance.
 - Use optional overlays like street names, obstacles, and administrative points.
-- On a phone, rotate the map with two fingers; tap the compass to return north.
+- On a phone, pinch to zoom or twist two fingers to rotate. Each gesture stays in its chosen mode until you lift your fingers; tap the compass to return north.
 
 ## Data source & license
 

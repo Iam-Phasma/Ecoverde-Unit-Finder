@@ -1,5 +1,6 @@
 // Owns the Leaflet map instance, all data layers, the road-network routing graph,
 // the draggable gate marker, and unit/block highlight + ETA popup behavior.
+import { installPhoneGestureControl } from "./phone-map-gestures.js?v=20261130-gesture-control";
 import {
   buildRoadGraph,
   connectSnapNodesIfSameSegment,
@@ -104,6 +105,7 @@ export function createMapController({ enableRotation = false } = {}) {
       },
     }),
   });
+  if (enableRotation) installPhoneGestureControl(map);
   // Keep the non-interactive building canvas above the base map, below SVG overlays.
   bakedRenderer.addTo(map);
   map.whenReady(() => {
