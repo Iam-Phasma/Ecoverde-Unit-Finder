@@ -1899,7 +1899,11 @@ export function createMapController({
   }
 
   function refreshRoadNameLabels() {
-    if (!map.hasLayer(layers.roadNames) || roadNameCandidates.length === 0) {
+    if (
+      !map.hasLayer(layers.roadNames) ||
+      roadNameCandidates.length === 0 ||
+      (isPhone && map.getZoom() <= map.getMinZoom())
+    ) {
       layers.roadNames.clearLayers();
       return;
     }
@@ -2083,6 +2087,7 @@ export function createMapController({
     const fitZoom = map.getBoundsZoom(dataBounds, false, [20, 20]);
     map.setMinZoom(fitZoom);
     if (map.getZoom() < fitZoom) map.setZoom(fitZoom);
+    if (isPhone) refreshRoadNameLabels();
   }
 
   /** Centers on the whole subdivision, or on the active route's start/end if one is drawn. */
