@@ -725,6 +725,10 @@ main {
   display: none;
 }
 
+#reroute-banner:not(.hidden) + #rotation-notice {
+  display: none;
+}
+
 .reroute-banner-icon {
   display: inline-flex;
   vertical-align: -0.15em;
@@ -1388,6 +1392,10 @@ main {
 }
 
 @media (max-width: 720px) {
+  .leaflet-bottom .leaflet-control-rotate {
+    margin-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .search {
     top: auto;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 0.55rem);
@@ -1806,6 +1814,7 @@ main {
 
 body.welcome-open .search,
 body.welcome-open .recenter-control,
+body.welcome-open .leaflet-control-rotate,
 body.welcome-open .lyket-button {
   opacity: 0;
   pointer-events: none;

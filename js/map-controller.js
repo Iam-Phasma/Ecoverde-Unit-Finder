@@ -71,10 +71,10 @@ function parkingTooltipLabel(props = {}) {
   return details.length ? `Parking · ${details.join(" · ")}` : "Parking";
 }
 
-export function createMapController() {
+export function createMapController({ enableRotation = false } = {}) {
   const isPhoneViewport = window.matchMedia("(max-width: 720px)");
-  // Retain a margin for panning without drawing a large offscreen area.
-  const rendererPadding = 0.95;
+  // Keep rotated phone canvases within mobile browser size limits.
+  const rendererPadding = enableRotation ? 0.25 : 0.95;
   const bakedRenderer = L.canvas({ padding: rendererPadding });
   const buildingRenderer = L.svg({ padding: rendererPadding });
   const routeRenderer = L.svg({ padding: rendererPadding });
@@ -91,6 +91,18 @@ export function createMapController() {
     zoomSnap: 1,
     zoomDelta: 1,
     scrollWheelZoom: false,
+    ...(enableRotation && {
+      rotate: true,
+      touchRotate: true,
+      touchPitch: false,
+      shiftKeyRotate: false,
+      pitchDrag: false,
+      rotateControl: {
+        position: "bottomright",
+        closeOnZeroBearing: true,
+        visualizePitch: false,
+      },
+    }),
   });
   // Keep the non-interactive building canvas above the base map, below SVG overlays.
   bakedRenderer.addTo(map);
@@ -341,6 +353,19 @@ export function createMapController() {
     refreshRoadNameLabels();
     bringGroupToFront(layers.roadNames);
   });
+  if (enableRotation) {
+    let rotationRefreshTimer = null;
+    map.on("rotate", () => {
+      clearTimeout(rotationRefreshTimer);
+      rotationRefreshTimer = setTimeout(() => {
+        refreshRoadNameLabels();
+        updateTreeRouteOcclusion(activeRoutePathLatLngs);
+        updateAdministrativeClusters();
+        updateAmenitiesClusters();
+      }, 120);
+    });
+    map.on("unload", () => clearTimeout(rotationRefreshTimer));
+  }
   map.on("dragstart", pauseRouteAnimation);
   map.on("dragend", resumeRouteAnimation);
   map.on("zoomanim", (event) => {

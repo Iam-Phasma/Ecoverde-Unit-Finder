@@ -1,5 +1,5 @@
 // Bootstraps the map and wires up the search form + layers menu UI.
-import { createMapController } from "./map-controller.js?v=20261130-highlight-order";
+import { createMapController } from "./map-controller.js?v=20261130-phone-rotation";
 
 const GITHUB_PAGES_HOST_PATTERN = /\.github\.io$/i;
 const GITHUB_PAGES_REPO_PATH = "/Ecoverde-Unit-Finder";
@@ -42,7 +42,62 @@ if ("serviceWorker" in navigator && !isLocalhost) {
   }
 }
 
-const controller = createMapController();
+const isPhone =
+  navigator.userAgentData?.mobile === true ||
+  /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
+
+async function loadPhoneRotation() {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 8000);
+  let bytes;
+  try {
+    const response = await fetch(
+      "https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js",
+      {
+        integrity: "sha384-AAtyl9JHQBqlnEErmUPpMUw8Jn8jnk9JO+Crbj5Kni3PWLGTkUWotBj9KQZ5cPIG",
+        referrerPolicy: "no-referrer",
+        signal: abort.signal,
+      },
+    );
+    if (!response.ok) throw new Error(`Rotation plugin HTTP ${response.status}`);
+    bytes = await response.arrayBuffer();
+    if (abort.signal.aborted) throw new Error("Rotation plugin timed out");
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+  const script = document.createElement("script");
+  script.src = url;
+  try {
+    await new Promise((resolve, reject) => {
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Rotation plugin failed to execute"));
+      document.head.appendChild(script);
+    });
+  } finally {
+    script.remove();
+    URL.revokeObjectURL(url);
+  }
+  if (typeof L.Map.prototype.setBearing !== "function" || !L.Map.TouchRotate) {
+    throw new Error("Rotation plugin did not initialize");
+  }
+}
+
+let enableRotation = false;
+if (isPhone) {
+  try {
+    await loadPhoneRotation();
+    enableRotation = true;
+  } catch (error) {
+    console.warn("Phone map rotation unavailable:", error);
+    const notice = document.getElementById("rotation-notice");
+    notice.classList.remove("hidden");
+    setTimeout(() => notice.classList.add("hidden"), 8000);
+  }
+}
+
+const controller = createMapController({ enableRotation });
 controller.loadData("data/ecoverde.geojson");
 
 const LAYER_PREFS_STORAGE_KEY = "ecoverde:layer-visibility:v2";
