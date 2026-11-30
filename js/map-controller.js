@@ -127,10 +127,17 @@ export function createMapController({
         rotateControl.setAttribute("title", "Reset north");
         rotateControl.setAttribute("aria-label", "Reset north");
         const compassIcon = rotateControl.querySelector("svg");
+        let lastBearing = typeof map.getBearing === "function" ? map.getBearing() : 0;
+        let cumulativeBearing = lastBearing;
         const updateCompass = () => {
           if (!compassIcon) return;
           const bearing = typeof map.getBearing === "function" ? map.getBearing() : 0;
-          compassIcon.style.transform = `rotate(${-bearing}deg)`;
+          let delta = bearing - lastBearing;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          cumulativeBearing += delta;
+          lastBearing = bearing;
+          compassIcon.style.transform = `rotate(${-cumulativeBearing}deg)`;
         };
         updateCompass();
         map.on("rotate", updateCompass);
