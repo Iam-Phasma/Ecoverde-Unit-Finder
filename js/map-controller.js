@@ -93,6 +93,16 @@ export function createMapController() {
     zoomDelta: 1,
     scrollWheelZoom: false,
   });
+  // Keep the non-interactive building canvas above the base map, below SVG overlays.
+  bakedRenderer.addTo(map);
+  map.whenReady(() => {
+    const pane = map.createPane("buildingFootprints", map.getPane("overlayPane"));
+    pane.style.pointerEvents = "none";
+  });
+  const buildingCanvas = L.canvas({
+    padding: rendererPadding,
+    pane: "buildingFootprints",
+  });
   let lastWheelZoomAt = 0;
 
   function installSingleStepWheelZoom() {
@@ -373,8 +383,8 @@ export function createMapController() {
         if (feature.properties?.category !== "building") return style;
         return {
           ...style,
-          className: "building-footprint",
-          renderer: buildingRenderer,
+          renderer: buildingCanvas,
+          interactive: false,
           smoothFactor: 0,
         };
       },
@@ -391,7 +401,6 @@ export function createMapController() {
           if (!lotsByBlock.has(props.block))
             lotsByBlock.set(props.block, new Set());
           lotsByBlock.get(props.block).add(props.lot);
-          layer.on("click", () => reopenEtaPopupFor(layer));
         }
         if (props.category === "cityblock" && props.block) {
           if (!cityBlockLayersByKey.has(props.block))
@@ -3360,9 +3369,7 @@ export function createMapController() {
         { zoom: map.getZoom() },
       );
       for (const layer of highlighted.layers) {
-        layer.setStyle(style);
-        const el = layer.getElement && layer.getElement();
-        if (el) el.classList.remove("building-highlight");
+        layer.setStyle({ ...style, opacity: 1 });
       }
       for (const overlay of highlighted.overlays || []) overlay.remove();
       highlighted = null;
@@ -3414,16 +3421,23 @@ export function createMapController() {
 
     clearHighlight();
     clearRoute();
-    entry.layer.setStyle({
+    entry.layer.setStyle({ opacity: 0, fillOpacity: 0 });
+    const overlay = L.polygon(entry.layer.getLatLngs(), {
+      ...styleForFeature(entry.layer.feature, { zoom: map.getZoom() }),
+      renderer: buildingRenderer,
+      className: "building-footprint building-highlight",
+      smoothFactor: 0,
       color: "#ff5a36",
       weight: 3,
       fillColor: "#ff5a36",
       fillOpacity: 0.7,
-    });
-    entry.layer.bringToFront();
-    const el = entry.layer.getElement && entry.layer.getElement();
-    if (el) el.classList.add("building-highlight");
-    highlighted = { layers: [entry.layer], props: entry.props };
+    }).addTo(map);
+    overlay.on("click", () => reopenEtaPopupFor(entry.layer));
+    highlighted = {
+      layers: [entry.layer],
+      props: entry.props,
+      overlays: [overlay],
+    };
 
     const bounds = entry.layer.getBounds ? entry.layer.getBounds() : null;
     const destCenter = bounds ? bounds.getCenter() : null;
