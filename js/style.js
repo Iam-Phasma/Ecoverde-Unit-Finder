@@ -485,7 +485,6 @@ export function pointToLayer(feature, latlng) {
       assetClass,
       rotationClass,
       flipped,
-      isBackground: false,
     };
     marker._treePixelSize = size;
     return marker;

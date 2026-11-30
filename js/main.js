@@ -1,5 +1,5 @@
 // Bootstraps the map and wires up the search form + layers menu UI.
-import { createMapController } from "./map-controller.js?v=20261130-building-canvas";
+import { createMapController } from "./map-controller.js?v=20261130-code-cleanup";
 
 const GITHUB_PAGES_HOST_PATTERN = /\.github\.io$/i;
 const GITHUB_PAGES_REPO_PATH = "/Ecoverde-Unit-Finder";

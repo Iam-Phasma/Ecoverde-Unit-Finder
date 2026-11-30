@@ -34,11 +34,6 @@ const ROUTE_DEBUG_STORAGE_KEY = "ecoverde:route-debug";
 const TREE_ROUTE_FADE_MAX_PX = 14;
 const ADMIN_PIN_OVERLAP_PX = 26;
 const WHEEL_ZOOM_COOLDOWN_MS = 170;
-const FOREST_CLUMP_COUNT = 16;
-const FOREST_CLUMP_MIN_TREES = 5;
-const FOREST_CLUMP_MAX_TREES = 11;
-const FOREST_HIGHWAY_CLEARANCE_METERS = 42;
-const FOREST_RIVER_CLEARANCE_METERS = 32;
 const TREE_NEIGHBOR_ROTATION_CLEARANCE_METERS = 14;
 const TREE_ROTATION_VARIANTS = [
   { className: "tree-icon--rot-neg30", deg: -30 },
@@ -128,7 +123,6 @@ export function createMapController() {
     );
   }
   installSingleStepWheelZoom();
-  installSingleStepWheelZoom();
 
   const navControl = L.control({ position: "bottomright" });
   navControl.onAdd = function () {
@@ -179,7 +173,6 @@ export function createMapController() {
   navControl.addTo(map);
 
   const layers = {
-    forestTrees: L.layerGroup().addTo(map),
     context: L.layerGroup().addTo(map),
     landuse: L.layerGroup().addTo(map),
     leisure: L.layerGroup().addTo(map),
@@ -357,7 +350,6 @@ export function createMapController() {
   }
 
   function renderData(collection) {
-    layers.forestTrees.clearLayers();
     layers.leisureDots.clearLayers();
     layers.roadNames.clearLayers();
     layers.obstacle.clearLayers();
@@ -668,282 +660,6 @@ export function createMapController() {
     bringGroupToFront(layers.roadNames);
   }
 
-  function mulberry32(seed) {
-    let t = seed >>> 0;
-    return () => {
-      t += 0x6d2b79f5;
-      let n = Math.imul(t ^ (t >>> 15), t | 1);
-      n ^= n + Math.imul(n ^ (n >>> 7), n | 61);
-      return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function seedFromBounds(bounds) {
-    const c = bounds.getCenter();
-    const a = Math.round((c.lat + 90) * 100000);
-    const b = Math.round((c.lng + 180) * 100000);
-    const span = Math.round(bounds.getNorth() * 1000 + bounds.getEast() * 1000);
-    return (a * 31 + b * 17 + span * 13) >>> 0;
-  }
-
-  function randomAroundClump(center, latSpan, lngSpan, rnd) {
-    const offsetLat = (rnd() + rnd() + rnd() - 1.5) * latSpan * 0.05;
-    const offsetLng = (rnd() + rnd() + rnd() - 1.5) * lngSpan * 0.05;
-    return L.latLng(center.lat + offsetLat, center.lng + offsetLng);
-  }
-
-  function collectVillageKeepoutPolygons(features) {
-    const polygons = [];
-    if (!Array.isArray(features)) return polygons;
-
-    for (const feature of features) {
-      const props = feature?.properties || {};
-      const category = props.category;
-      if (
-        category !== "building" &&
-        category !== "cityblock" &&
-        category !== "landuse" &&
-        category !== "leisure"
-      ) {
-        continue;
-      }
-
-      const geom = feature?.geometry;
-      if (!geom) continue;
-
-      if (geom.type === "Polygon" && Array.isArray(geom.coordinates?.[0])) {
-        polygons.push(geom.coordinates[0].map(([lng, lat]) => [lat, lng]));
-      } else if (
-        geom.type === "MultiPolygon" &&
-        Array.isArray(geom.coordinates)
-      ) {
-        for (const poly of geom.coordinates) {
-          if (!Array.isArray(poly?.[0])) continue;
-          polygons.push(poly[0].map(([lng, lat]) => [lat, lng]));
-        }
-      }
-    }
-
-    return polygons;
-  }
-
-  function collectHighwaySegments(features) {
-    const segments = [];
-    if (!Array.isArray(features)) return segments;
-
-    const addLineSegments = (coords) => {
-      if (!Array.isArray(coords) || coords.length < 2) return;
-      for (let i = 0; i < coords.length - 1; i++) {
-        const [lngA, latA] = coords[i];
-        const [lngB, latB] = coords[i + 1];
-        segments.push([L.latLng(latA, lngA), L.latLng(latB, lngB)]);
-      }
-    };
-
-    for (const feature of features) {
-      const props = feature?.properties || {};
-      const category = props.category;
-      const isHighway =
-        category === "context-road" ||
-        (category === "road" &&
-          String(props.highway || "").toLowerCase() === "primary");
-      if (!isHighway) continue;
-
-      const geom = feature?.geometry;
-      if (!geom) continue;
-      if (geom.type === "LineString") {
-        addLineSegments(geom.coordinates);
-      } else if (
-        geom.type === "MultiLineString" &&
-        Array.isArray(geom.coordinates)
-      ) {
-        for (const line of geom.coordinates) addLineSegments(line);
-      }
-    }
-
-    return segments;
-  }
-
-  function collectRiverSegments(features) {
-    const segments = [];
-    if (!Array.isArray(features)) return segments;
-
-    const addLineSegments = (coords) => {
-      if (!Array.isArray(coords) || coords.length < 2) return;
-      for (let i = 0; i < coords.length - 1; i++) {
-        const [lngA, latA] = coords[i];
-        const [lngB, latB] = coords[i + 1];
-        segments.push([L.latLng(latA, lngA), L.latLng(latB, lngB)]);
-      }
-    };
-
-    for (const feature of features) {
-      const props = feature?.properties || {};
-      const category = props.category;
-      const isRiverContext =
-        category === "context-water" ||
-        String(props.waterway || "").toLowerCase() === "river";
-      if (!isRiverContext) continue;
-
-      const geom = feature?.geometry;
-      if (!geom) continue;
-      if (geom.type === "LineString") {
-        addLineSegments(geom.coordinates);
-      } else if (
-        geom.type === "MultiLineString" &&
-        Array.isArray(geom.coordinates)
-      ) {
-        for (const line of geom.coordinates) addLineSegments(line);
-      }
-    }
-
-    return segments;
-  }
-
-  function pointToSegmentDistanceMeters(point, a, b) {
-    const refLatRad = (point.lat * Math.PI) / 180;
-    const metersPerDegLat = 111320;
-    const metersPerDegLng = Math.max(1, Math.cos(refLatRad) * 111320);
-
-    const px = point.lng * metersPerDegLng;
-    const py = point.lat * metersPerDegLat;
-    const ax = a.lng * metersPerDegLng;
-    const ay = a.lat * metersPerDegLat;
-    const bx = b.lng * metersPerDegLng;
-    const by = b.lat * metersPerDegLat;
-
-    const abx = bx - ax;
-    const aby = by - ay;
-    const ab2 = abx * abx + aby * aby;
-    if (ab2 === 0) return Math.hypot(px - ax, py - ay);
-
-    const apx = px - ax;
-    const apy = py - ay;
-    const t = Math.max(0, Math.min(1, (apx * abx + apy * aby) / ab2));
-    const cx = ax + abx * t;
-    const cy = ay + aby * t;
-    return Math.hypot(px - cx, py - cy);
-  }
-
-  // Creates non-interactive background forest around (but outside) the village.
-  function populatePeripheralForest(bounds, features = []) {
-    if (!bounds || !bounds.isValid()) return;
-
-    const center = bounds.getCenter();
-    const latSpan = bounds.getNorth() - bounds.getSouth();
-    const lngSpan = bounds.getEast() - bounds.getWest();
-    const rnd = mulberry32(seedFromBounds(bounds));
-    const keepoutPolygons = collectVillageKeepoutPolygons(features);
-    const highwaySegments = collectHighwaySegments(features);
-    const riverSegments = collectRiverSegments(features);
-
-    function insideVillageHalo(point) {
-      const nx = (point.lng - center.lng) / Math.max(lngSpan * 0.58, 1e-9);
-      const ny = (point.lat - center.lat) / Math.max(latSpan * 0.58, 1e-9);
-      return nx * nx + ny * ny < 1;
-    }
-
-    function isInsideVillageGeometry(point) {
-      const sample = [point.lat, point.lng];
-      for (const polygon of keepoutPolygons) {
-        if (polygon.length >= 3 && pointInPolygon(sample, polygon)) return true;
-      }
-      return false;
-    }
-
-    function isNearHighway(point) {
-      for (const [a, b] of highwaySegments) {
-        if (
-          pointToSegmentDistanceMeters(point, a, b) <
-          FOREST_HIGHWAY_CLEARANCE_METERS
-        ) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function isNearRiver(point) {
-      for (const [a, b] of riverSegments) {
-        if (
-          pointToSegmentDistanceMeters(point, a, b) <
-          FOREST_RIVER_CLEARANCE_METERS
-        ) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function addForestTree(point) {
-      if (
-        insideVillageHalo(point) ||
-        isInsideVillageGeometry(point) ||
-        isNearHighway(point) ||
-        isNearRiver(point)
-      ) {
-        return;
-      }
-      const sizeMetersSet = [4.1, 5.1, 6.3];
-      const sizeMeters =
-        sizeMetersSet[Math.floor(rnd() * sizeMetersSet.length)];
-      const size = treePixelSizeForMeters(sizeMeters, point.lat);
-      const flipped = rnd() > 0.5;
-      const assetClass = "tree-icon--asset2";
-      const rotationClass =
-        TREE_ROTATION_CLASSES[Math.floor(rnd() * TREE_ROTATION_CLASSES.length)];
-      const marker = L.marker(point, {
-        icon: buildTreeDivIcon(
-          { assetClass, rotationClass, flipped, isBackground: true },
-          size,
-        ),
-        interactive: false,
-        keyboard: false,
-        zIndexOffset: -700,
-      });
-      marker._treeVariant = {
-        sizeMeters,
-        assetClass,
-        rotationClass,
-        flipped,
-        isBackground: true,
-      };
-      marker._treePixelSize = size;
-      layers.forestTrees.addLayer(marker);
-    }
-
-    for (let i = 0; i < FOREST_CLUMP_COUNT; i++) {
-      const angle = rnd() * Math.PI * 2;
-      const radial = 1.08 + rnd() * 0.58;
-      const wobble = 0.84 + rnd() * 0.32;
-      const clumpCenter = L.latLng(
-        center.lat + Math.sin(angle) * (latSpan * 0.5) * radial * wobble,
-        center.lng + Math.cos(angle) * (lngSpan * 0.5) * radial * wobble,
-      );
-
-      const clumpTrees =
-        FOREST_CLUMP_MIN_TREES +
-        Math.floor(
-          rnd() * (FOREST_CLUMP_MAX_TREES - FOREST_CLUMP_MIN_TREES + 1),
-        );
-      for (let t = 0; t < clumpTrees; t++) {
-        addForestTree(randomAroundClump(clumpCenter, latSpan, lngSpan, rnd));
-      }
-    }
-
-    // Add a sparse outer halo so clumps blend naturally into the background.
-    const haloTrees = 72;
-    for (let i = 0; i < haloTrees; i++) {
-      const angle = rnd() * Math.PI * 2;
-      const radial = 1.18 + rnd() * 0.72;
-      const point = L.latLng(
-        center.lat + Math.sin(angle) * (latSpan * 0.5) * radial,
-        center.lng + Math.cos(angle) * (lngSpan * 0.5) * radial,
-      );
-      addForestTree(point);
-    }
-  }
-
   function ensureScrapyardPattern() {
     const svg = map.getPanes()?.overlayPane?.querySelector("svg");
     if (!svg) return;
@@ -1013,7 +729,7 @@ export function createMapController() {
   function buildTreeDivIcon(variant, sizePx) {
     const glyphClasses = `${variant.assetClass} ${variant.rotationClass}${variant.flipped ? " tree-icon--flip" : ""}`;
     return L.divIcon({
-      className: `tree-icon${variant.isBackground ? " tree-icon--bg" : ""}`,
+      className: "tree-icon",
       html: `<span class="tree-icon__glyph ${glyphClasses}"></span>`,
       iconSize: [sizePx, sizePx],
       iconAnchor: [sizePx / 2, sizePx * 0.9],
@@ -1051,7 +767,6 @@ export function createMapController() {
     };
 
     collect(layers.pois);
-    collect(layers.forestTrees);
     if (!markers.length) return;
 
     // Stable order keeps layout consistent across re-renders.
@@ -1113,10 +828,6 @@ export function createMapController() {
     return true;
   }
 
-  function treeGlyphOf(layer) {
-    return layer?._icon?.querySelector?.(".tree-icon__glyph") || null;
-  }
-
   // Driven by one CSS variable (see .leaflet-zoom-anim in style.css) instead of
   // touching every tree element on each zoom, which caused lag on large datasets.
   function applyTreeZoomAnimationScale(scale) {
@@ -1156,7 +867,6 @@ export function createMapController() {
     };
 
     scaleLayer(layers.pois);
-    scaleLayer(layers.forestTrees);
   }
 
   function applyRoadStrokeScale() {
@@ -2147,7 +1857,7 @@ export function createMapController() {
       placedByName.set(name, sameName);
 
       for (const spot of roadLabelSpotsPx(candidate, textSize.width, spacing)) {
-        const { point, angle } = spot;
+        const { point } = spot;
         if (!isInViewport(point)) continue;
         if (sameName.some((q) => q.distanceTo(point) < spacing * 0.7)) continue;
         if (!placeSpot(i, name, textSize, spot)) continue;
@@ -2166,14 +1876,6 @@ export function createMapController() {
     if (zoom === 19) return 360;
     if (zoom === 20) return 260;
     return 210;
-  }
-
-  function pixelsToMeters(px) {
-    const center = map.getCenter();
-    const centerPt = map.latLngToContainerPoint(center);
-    const shifted = L.point(centerPt.x + px, centerPt.y);
-    const shiftedLatLng = map.containerPointToLatLng(shifted);
-    return center.distanceTo(shiftedLatLng);
   }
 
   function indexRoadEdgeNames(feature) {
@@ -2224,18 +1926,6 @@ export function createMapController() {
         }
       }
       updateAmenitiesClusters();
-      return;
-    }
-
-    if (key === "decoration") {
-      if (visible) {
-        if (!map.hasLayer(layers.pois)) layers.pois.addTo(map);
-        if (!map.hasLayer(layers.forestTrees)) layers.forestTrees.addTo(map);
-      } else {
-        if (map.hasLayer(layers.pois)) map.removeLayer(layers.pois);
-        if (map.hasLayer(layers.forestTrees))
-          map.removeLayer(layers.forestTrees);
-      }
       return;
     }
 
@@ -2570,7 +2260,7 @@ export function createMapController() {
       if (!fromReroute) {
         map.fitBounds(routeBounds, { maxZoom: 19, padding: [60, 60] });
       }
-      animateRoute(pathLatLngs, route.keys, route.distance, destCenter, {
+      animateRoute(pathLatLngs, route.keys, destCenter, {
         animatePanel: !fromReroute,
       });
       updateTreeRouteOcclusion(pathLatLngs);
@@ -2638,7 +2328,6 @@ export function createMapController() {
   function animateRoute(
     pathLatLngs,
     pathNodeKeys,
-    distanceMeters,
     destLatLng,
     options = {},
   ) {
