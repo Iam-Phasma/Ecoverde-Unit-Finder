@@ -1,6 +1,7 @@
 // Owns the Leaflet map instance, all data layers, the road-network routing graph,
 // the draggable gate marker, and unit/block highlight + ETA popup behavior.
 import { installPhoneGestureControl } from "./phone-map-gestures.js?v=20261130-gesture-balance";
+import { installPhonePanRendererRefresh } from "./phone-pan-renderers.js";
 import {
   buildRoadGraph,
   connectSnapNodesIfSameSegment,
@@ -372,6 +373,14 @@ export function createMapController({
   let deferredZoomRefresh = false;
   let deferredMoveRefresh = false;
   let deferredRotationRefresh = false;
+
+  if (isPhone) {
+    installPhonePanRendererRefresh(
+      map,
+      [bakedRenderer, buildingCanvas, buildingRenderer, routeRenderer],
+      () => phoneGestureActive,
+    );
+  }
 
   function refreshAfterZoom() {
     refreshRoadNameLabels();
