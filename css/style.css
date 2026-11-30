@@ -1437,6 +1437,40 @@ main {
     margin-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 
+  .leaflet-control-rotate {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .leaflet-control-rotate a {
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: #4a4a4a;
+  }
+
+  .leaflet-control-rotate a:hover {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+  }
+
+  .leaflet-control-rotate a:focus-visible {
+    outline: 2px solid #29a5ff;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .leaflet-control-rotate a svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
+
   .search {
     top: auto;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 0.55rem);

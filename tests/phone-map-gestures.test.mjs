@@ -110,6 +110,51 @@ test("twist holds distance fixed and the next gesture can zoom", () => {
   assert.ok(Math.abs(vector(moves[2]).y) < 1e-9);
 });
 
+test("gradual twist with changing finger distance is not prematurely locked to zoom", () => {
+  for (const direction of [1, -1]) {
+    const { handler, moves, flush } = fixture();
+    handler._onTouchStart(event(120, 0));
+    handler._onTouchMove(event(134, 4 * direction));
+    flush();
+    assert.equal(moves.length, 0);
+    handler._onTouchMove(event(140, 8 * direction));
+    flush();
+    assert.equal(moves.length, 1);
+    const { x, y } = vector(moves[0]);
+    assert.ok(Math.abs(Math.hypot(x, y) - 120) < 1e-9);
+    assert.equal(Math.sign(y), direction);
+    handler._onTouchMove(event(170, 15 * direction));
+    flush();
+    assert.ok(Math.abs(Math.hypot(...Object.values(vector(moves[1]))) - 120) < 1e-9);
+  }
+});
+
+test("a pinch with angular jitter remains zoom even after a larger twist", () => {
+  const { handler, moves, flush } = fixture();
+  handler._onTouchStart(event(120, 0));
+  handler._onTouchMove(event(140, 3));
+  flush();
+  handler._onTouchMove(event(160, 20));
+  flush();
+  assert.equal(moves.length, 2);
+  assert.ok(Math.abs(vector(moves[0]).x - 140) < 1e-9);
+  assert.ok(Math.abs(vector(moves[1]).x - 160) < 1e-9);
+  assert.ok(Math.abs(vector(moves[1]).y) < 1e-9);
+});
+
+test("close fingers with a dominant pinch do not trigger rotation", () => {
+  const { handler, moves, flush } = fixture();
+  handler._onTouchStart(event(80, 0));
+  handler._onTouchMove(event(98, 6.5));
+  flush();
+  assert.equal(moves.length, 0);
+  handler._onTouchMove(event(104, 8));
+  flush();
+  assert.equal(moves.length, 1);
+  assert.ok(Math.abs(vector(moves[0]).x - 104) < 1e-9);
+  assert.ok(Math.abs(vector(moves[0]).y) < 1e-9);
+});
+
 test("recognizes twists across the angle wraparound", () => {
   const { handler, moves, flush } = fixture();
   handler._onTouchStart(event(120, 179));
@@ -155,7 +200,7 @@ test("coalesces gesture updates and flushes the last move before restoring overl
 });
 
 test("rotation begins without applying the threshold as a sudden jump", () => {
-  for (const degrees of [10.1, -10.1]) {
+  for (const degrees of [6.1, -6.1]) {
     const { handler, moves, flush } = fixture();
     handler._onTouchStart(event(120, 0));
     handler._onTouchMove(event(120, degrees));

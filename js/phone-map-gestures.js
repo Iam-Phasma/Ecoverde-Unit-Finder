@@ -1,5 +1,6 @@
-const MIN_PINCH_MOVEMENT = 6;
-const MIN_TWIST_RADIANS = (10 * Math.PI) / 180;
+const MIN_PINCH_MOVEMENT = 10;
+const MIN_TWIST_RADIANS = (6 * Math.PI) / 180;
+const TWIST_DOMINANCE = 0.6;
 const MIN_PAN_MOVEMENT = 12;
 
 export function installPhoneGestureControl(map) {
@@ -71,13 +72,13 @@ export function installPhoneGestureControl(map) {
       const pinchMovement = Math.abs(distance - gesture.distance) / 2;
       const twistMovement = (turn * gesture.distance) / 2;
       if (
-        pinchMovement >= MIN_PINCH_MOVEMENT &&
-        (turn < MIN_TWIST_RADIANS || pinchMovement >= twistMovement)
+        turn >= MIN_TWIST_RADIANS &&
+        twistMovement >= pinchMovement * TWIST_DOMINANCE
       ) {
-        gesture.mode = "zoom";
-      } else if (turn >= MIN_TWIST_RADIANS) {
         gesture.mode = "rotate";
         gesture.rotationOffset = Math.sign(signedTurn) * MIN_TWIST_RADIANS;
+      } else if (pinchMovement >= MIN_PINCH_MOVEMENT) {
+        gesture.mode = "zoom";
       } else if (
         Math.hypot(centerX - gesture.centerX, centerY - gesture.centerY) >=
         MIN_PAN_MOVEMENT
