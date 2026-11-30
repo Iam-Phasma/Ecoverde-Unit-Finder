@@ -1,5 +1,5 @@
 // Bootstraps the map and wires up the search form + layers menu UI.
-import { createMapController } from "./map-controller.js?v=20261130-phone-start-drag";
+import { createMapController } from "./map-controller.js?v=20261130-route-info";
 
 const GITHUB_PAGES_HOST_PATTERN = /\.github\.io$/i;
 const GITHUB_PAGES_REPO_PATH = "/Ecoverde-Unit-Finder";
@@ -42,9 +42,7 @@ if ("serviceWorker" in navigator && !isLocalhost) {
   }
 }
 
-const isPhone =
-  navigator.userAgentData?.mobile === true ||
-  /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
+const isPhone = detectPhoneDevice();
 
 async function loadPhoneRotation() {
   const abort = new AbortController();
@@ -139,7 +137,7 @@ const layerDecorationOption = document.getElementById(
   "layer-decoration-option",
 );
 const routeClearButton = document.getElementById("route-clear");
-const isPhoneDevice = detectPhoneDevice();
+const isPhoneDevice = isPhone;
 const FIND_ICON_SEARCH_SVG =
   '<svg class="find-toggle-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/></svg>';
 const FIND_ICON_SUCCESS_SVG =
@@ -190,13 +188,13 @@ function defaultLayerPrefs() {
 }
 
 function detectPhoneDevice() {
-  const uaMobile = navigator.userAgentData?.mobile;
-  if (typeof uaMobile === "boolean") return uaMobile;
-
   const ua = navigator.userAgent || "";
   const isTablet =
     /iPad|Tablet|Kindle|Silk|PlayBook|Nexus 7|Nexus 9|Nexus 10/i.test(ua);
   if (isTablet) return false;
+
+  const uaMobile = navigator.userAgentData?.mobile;
+  if (typeof uaMobile === "boolean") return uaMobile;
 
   return /iPhone|iPod|Windows Phone|IEMobile|Opera Mini|Android.*Mobile|Mobile/i.test(
     ua,

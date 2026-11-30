@@ -64,6 +64,7 @@ body.ui-size-6x {
 .recent-item:focus-visible,
 .route-actions button:focus-visible,
 .route-share:focus-visible,
+.route-info-toggle:focus-visible,
 .welcome-find:focus-visible,
 .welcome-skip:focus-visible,
 .welcome-fields select:focus-visible,
@@ -890,6 +891,16 @@ main {
   pointer-events: none;
 }
 
+.phone-gesture-active .road-name-label,
+.phone-gesture-active .admin-pin,
+.phone-gesture-active .obstacle-pin,
+.phone-gesture-active .route-marker,
+.phone-gesture-active .gate-marker,
+.phone-gesture-active .avoid-marker,
+.phone-gesture-active .leaflet-tooltip-pane {
+  visibility: hidden;
+}
+
 .admin-pin {
   background: transparent;
   border: 0;
@@ -1150,6 +1161,29 @@ main {
   width: 21px;
   height: 21px;
   display: block;
+}
+
+.route-info-toggle {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 0.65rem);
+  left: calc(env(safe-area-inset-left, 0px) + 3.65rem);
+  z-index: 1100;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid var(--building-line);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  color: var(--accent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.route-info-toggle[hidden] {
+  display: none;
 }
 
 .route-panel {
@@ -1821,6 +1855,7 @@ main {
 
 body.welcome-open .search,
 body.welcome-open .recenter-control,
+body.welcome-open .route-info-toggle,
 body.welcome-open .leaflet-control-rotate,
 body.welcome-open .lyket-button {
   opacity: 0;

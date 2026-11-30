@@ -7,7 +7,26 @@ export function installPhoneGestureControl(map) {
   const originalStart = handler._onTouchStart;
   const originalMove = handler._onTouchMove;
   const originalEnd = handler._onTouchEnd;
+  const container = map.getContainer();
   let gesture = null;
+  let pendingMove = null;
+  let frame = null;
+
+  function flushMove() {
+    frame = null;
+    if (!pendingMove) return;
+    const event = pendingMove;
+    pendingMove = null;
+    originalMove.call(handler, event);
+  }
+
+  function clearGesture() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    pendingMove = null;
+    gesture = null;
+    container.classList.remove("phone-gesture-active");
+  }
 
   handler.disable();
   handler._onTouchStart = function (event) {
@@ -47,7 +66,8 @@ export function installPhoneGestureControl(map) {
     const centerY = (first.clientY + second.clientY) / 2;
     if (!gesture.mode) {
       const angle = Math.atan2(dy, dx) - gesture.angle;
-      const turn = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
+      const signedTurn = Math.atan2(Math.sin(angle), Math.cos(angle));
+      const turn = Math.abs(signedTurn);
       const pinchMovement = Math.abs(distance - gesture.distance) / 2;
       const twistMovement = (turn * gesture.distance) / 2;
       if (
@@ -57,6 +77,7 @@ export function installPhoneGestureControl(map) {
         gesture.mode = "zoom";
       } else if (turn >= MIN_TWIST_RADIANS) {
         gesture.mode = "rotate";
+        gesture.rotationOffset = Math.sign(signedTurn) * MIN_TWIST_RADIANS;
       } else if (
         Math.hypot(centerX - gesture.centerX, centerY - gesture.centerY) >=
         MIN_PAN_MOVEMENT
@@ -66,30 +87,52 @@ export function installPhoneGestureControl(map) {
         event.preventDefault();
         return;
       }
+      if (gesture.mode !== "pan") {
+        container.classList.add("phone-gesture-active");
+        map.fire("phonegesturestart", { mode: gesture.mode });
+      }
     }
 
     // Keep the plugin's gesture lifecycle while suppressing the unintended axis.
+    const angle = Math.atan2(dy, dx) - (gesture.rotationOffset || 0);
     const vectorX = gesture.mode === "zoom"
       ? (gesture.dx / gesture.distance) * distance
       : gesture.mode === "rotate"
-        ? (dx / distance) * gesture.distance
+        ? Math.cos(angle) * gesture.distance
         : gesture.dx;
     const vectorY = gesture.mode === "zoom"
       ? (gesture.dy / gesture.distance) * distance
       : gesture.mode === "rotate"
-        ? (dy / distance) * gesture.distance
+        ? Math.sin(angle) * gesture.distance
         : gesture.dy;
-    originalMove.call(this, {
+    const move = {
       touches: [
         { clientX: centerX + vectorX / 2, clientY: centerY + vectorY / 2 },
         { clientX: centerX - vectorX / 2, clientY: centerY - vectorY / 2 },
       ],
-      preventDefault: () => event.preventDefault(),
-    });
+      preventDefault() {},
+    };
+    event.preventDefault();
+    if (gesture.mode === "pan") {
+      originalMove.call(this, move);
+    } else {
+      pendingMove = move;
+      if (frame === null) frame = requestAnimationFrame(flushMove);
+    }
   };
   handler._onTouchEnd = function (event) {
-    gesture = null;
-    originalEnd.call(this, event);
+    const active = gesture && gesture.mode !== null && gesture.mode !== "pan";
+    try {
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        flushMove();
+      }
+      originalEnd.call(this, event);
+    } finally {
+      clearGesture();
+      if (active) map.fire("phonegestureend");
+    }
   };
   handler.enable();
+  map.on("unload", clearGesture);
 }

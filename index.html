@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://gc.zgo.at" crossorigin />
     <link rel="dns-prefetch" href="https://gc.zgo.at" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-    <link rel="preload" href="css/style.css?v=20261130-phone-start-drag" as="style" />
+    <link rel="preload" href="css/style.css?v=20261130-route-info" as="style" />
     <link
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
-    <link rel="stylesheet" href="css/style.css?v=20261130-phone-start-drag" />
-    <link rel="modulepreload" href="js/main.js?v=20261130-phone-start-drag" />
+    <link rel="stylesheet" href="css/style.css?v=20261130-route-info" />
+    <link rel="modulepreload" href="js/main.js?v=20261130-route-info" />
   </head>
   <body>
     <a href="#search-form" class="skip-to-search">Skip to search controls</a>
@@ -188,6 +188,21 @@
         data-lyket-show-counter-from="999999"
       ></div>
 
+      <button
+        type="button"
+        id="route-info-toggle"
+        class="route-info-toggle"
+        aria-label="Show route information"
+        aria-controls="route-panel"
+        aria-expanded="false"
+        title="Show route information"
+        hidden
+      >
+        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+          <path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
       <aside
         id="route-panel"
         class="route-panel hidden"
@@ -309,7 +324,7 @@
 
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="https://unpkg.com/@lyket/widget@latest/dist/lyket.js?apiKey=pt_697795132193026632019e5e22420e"></script>
-    <script type="module" src="js/main.js?v=20261130-phone-start-drag"></script>
+    <script type="module" src="js/main.js?v=20261130-route-info"></script>
     <script data-goatcounter="https://terralyft.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js">
       </script>

@@ -1,6 +1,6 @@
 // Owns the Leaflet map instance, all data layers, the road-network routing graph,
 // the draggable gate marker, and unit/block highlight + ETA popup behavior.
-import { installPhoneGestureControl } from "./phone-map-gestures.js?v=20261130-gesture-control";
+import { installPhoneGestureControl } from "./phone-map-gestures.js?v=20261130-smooth-gestures";
 import {
   buildRoadGraph,
   connectSnapNodesIfSameSegment,
@@ -239,6 +239,7 @@ export function createMapController({
   const routeDismissBtn = document.getElementById("route-dismiss");
   const routeClearBtn = document.getElementById("route-clear");
   const routeRerouteBtn = document.getElementById("route-reroute");
+  const routeInfoBtn = document.getElementById("route-info-toggle");
   const rerouteBanner = document.getElementById("reroute-banner");
 
   let highlighted = null;
@@ -329,7 +330,19 @@ export function createMapController({
     };
   }
 
-  routeDismissBtn?.addEventListener("click", () => hideRoutePanel());
+  routeInfoBtn?.addEventListener("click", () => {
+    if (isRoutePanelVisible()) {
+      hideRoutePanel();
+    } else {
+      showRoutePanel();
+    }
+  });
+  routeDismissBtn?.addEventListener("click", () => {
+    hideRoutePanel();
+    if (isPhone && routeInfoBtn && !routeInfoBtn.hidden) {
+      routeInfoBtn.focus({ preventScroll: true });
+    }
+  });
   routeClearBtn?.addEventListener("click", () => clearSelection());
   routeRerouteBtn?.addEventListener("click", () => {
     if (avoidMode) {
@@ -339,7 +352,12 @@ export function createMapController({
     beginAvoidRoadPick();
   });
   updateRerouteButtonState();
-  map.on("zoomend", () => {
+  let phoneGestureActive = false;
+  let deferredZoomRefresh = false;
+  let deferredMoveRefresh = false;
+  let deferredRotationRefresh = false;
+
+  function refreshAfterZoom() {
     refreshRoadNameLabels();
     applyBuildingStrokeScale();
     applyRoadStrokeScale();
@@ -349,8 +367,8 @@ export function createMapController({
     updateAdministrativeClusters();
     updateAmenitiesClusters();
     bringGroupToFront(layers.roadNames);
-  });
-  map.on("moveend", () => {
+  }
+  function refreshAfterMove() {
     if (welcomeDriftActive) {
       const now = performance.now();
       if (now - lastWelcomeLabelRefresh < 500) return;
@@ -358,19 +376,67 @@ export function createMapController({
     }
     refreshRoadNameLabels();
     bringGroupToFront(layers.roadNames);
+  }
+  function refreshAfterRotation() {
+    refreshRoadNameLabels();
+    updateTreeRouteOcclusion(activeRoutePathLatLngs);
+    updateAdministrativeClusters();
+    updateAmenitiesClusters();
+  }
+
+  map.on("zoomend", () => {
+    if (phoneGestureActive && enableRotation) {
+      deferredZoomRefresh = true;
+      return;
+    }
+    if (phoneGestureActive) {
+      phoneGestureActive = false;
+      deferredMoveRefresh = false;
+      map.getContainer().classList.remove("phone-gesture-active");
+    }
+    refreshAfterZoom();
+  });
+  map.on("moveend", () => {
+    if (phoneGestureActive) {
+      deferredMoveRefresh = true;
+      return;
+    }
+    refreshAfterMove();
   });
   if (enableRotation) {
     let rotationRefreshTimer = null;
+    map.on("phonegesturestart", () => {
+      phoneGestureActive = true;
+      clearTimeout(rotationRefreshTimer);
+    });
+    map.on("phonegestureend", () => {
+      phoneGestureActive = false;
+      if (deferredZoomRefresh) {
+        refreshAfterZoom();
+      } else if (deferredRotationRefresh) {
+        refreshAfterRotation();
+      } else if (deferredMoveRefresh) {
+        refreshAfterMove();
+      }
+      deferredZoomRefresh = deferredMoveRefresh = deferredRotationRefresh = false;
+    });
     map.on("rotate", () => {
       clearTimeout(rotationRefreshTimer);
-      rotationRefreshTimer = setTimeout(() => {
-        refreshRoadNameLabels();
-        updateTreeRouteOcclusion(activeRoutePathLatLngs);
-        updateAdministrativeClusters();
-        updateAmenitiesClusters();
-      }, 120);
+      if (phoneGestureActive) {
+        deferredRotationRefresh = true;
+        return;
+      }
+      rotationRefreshTimer = setTimeout(refreshAfterRotation, 120);
     });
     map.on("unload", () => clearTimeout(rotationRefreshTimer));
+  } else if (isPhone) {
+    map.on("zoomstart", () => {
+      phoneGestureActive = true;
+      map.getContainer().classList.add("phone-gesture-active");
+    });
+    map.on("unload", () => {
+      map.getContainer().classList.remove("phone-gesture-active");
+    });
   }
   map.on("dragstart", pauseRouteAnimation);
   map.on("dragend", resumeRouteAnimation);
@@ -2012,7 +2078,7 @@ export function createMapController({
 
   function updateRerouteButtonState() {
     if (!routeRerouteBtn) return;
-    routeRerouteBtn.disabled = !activeDest;
+    routeRerouteBtn.disabled = !activeDest || !roadGraph || !gateNodeKey;
     routeRerouteBtn.textContent = avoidMode
       ? "Cancel"
       : rerouteBlocked
@@ -2115,7 +2181,7 @@ export function createMapController({
     rerouteBlocked = false;
     avoidMode = true;
     updateRerouteButtonState();
-    if (isPhoneViewport.matches) {
+    if (isPhone || isPhoneViewport.matches) {
       hideRoutePanel();
     }
 
@@ -2175,7 +2241,11 @@ export function createMapController({
   }
 
   function clearRoute(options = {}) {
-    const { preservePanel = false, preserveAvoidMarker = false } = options;
+    const {
+      preservePanel = false,
+      preserveAvoidMarker = false,
+      preserveInfo = false,
+    } = options;
     if (routeAnimId) {
       cancelAnimationFrame(routeAnimId);
       routeAnimId = null;
@@ -2184,6 +2254,7 @@ export function createMapController({
     activeRoutePathLatLngs = null;
     updateTreeRouteOcclusion(null);
     lastEtaInfo = null;
+    if (!preserveInfo) setRouteInfoAvailable(false);
     if (!preserveAvoidMarker) {
       clearAvoidance();
       avoidMarker = null;
@@ -2269,8 +2340,14 @@ export function createMapController({
   function showRoute(options = {}) {
     const { fromReroute = false, fitRoute = true } = options;
     if (!activeDest) return;
+    const keepPhonePanelOpen =
+      isPhone && panelMode === "route" && isRoutePanelVisible();
     showGateMarker();
-    clearRoute({ preservePanel: fromReroute, preserveAvoidMarker: true });
+    clearRoute({
+      preservePanel: fromReroute || keepPhonePanelOpen,
+      preserveAvoidMarker: true,
+      preserveInfo: true,
+    });
 
     if (fromReroute && avoidedEdgeKeys.size > 0 && avoidMarker) {
       avoidMarker.addTo(layers.route);
@@ -2306,6 +2383,7 @@ export function createMapController({
       }
       animateRoute(pathLatLngs, route.keys, destCenter, {
         animatePanel: !fromReroute,
+        showPanel: !isPhone || keepPhonePanelOpen,
       });
       updateTreeRouteOcclusion(pathLatLngs);
     } else {
@@ -2325,6 +2403,11 @@ export function createMapController({
         map.fitBounds(blockedBounds, { maxZoom: 19, padding: [60, 60] });
       } else if (bounds && fitRoute) {
         map.fitBounds(bounds, { maxZoom: 20, padding: [80, 80] });
+      }
+      if (isPhone) {
+        renderUnavailableRoutePanel();
+        if (keepPhonePanelOpen && !fromReroute) showRoutePanel();
+        else hideRoutePanel({ immediate: true });
       }
     }
     updateRerouteButtonState();
@@ -2510,7 +2593,29 @@ export function createMapController({
       pathNodeKeys,
       distanceMeters,
     );
-    showRoutePanel(options);
+    setRouteInfoAvailable(true);
+    if (options.showPanel ?? !isPhone) showRoutePanel(options);
+    else hideRoutePanel({ immediate: true });
+  }
+
+  function renderUnavailableRoutePanel() {
+    if (
+      !routePanel ||
+      !routeUnitEl ||
+      !routeMetaEl ||
+      !routeEtaRowsEl ||
+      !routeNarrativeEl
+    ) return;
+    setPanelMode("route");
+    const block = highlighted?.props?.block || "-";
+    const lot = highlighted?.props?.lot || "-";
+    routeUnitEl.textContent = `Block ${block}, Lot ${lot}`;
+    routeMetaEl.textContent = "Route unavailable";
+    routeEtaRowsEl.innerHTML = "";
+    routeNarrativeEl.textContent = rerouteBlocked
+      ? "No alternate route is available. Remove the road avoidance or move the start point."
+      : "Route guidance is unavailable for this destination.";
+    setRouteInfoAvailable(true);
   }
 
   /** Renders the corner panel for block-only search with block details and unit count. */
@@ -2558,9 +2663,33 @@ export function createMapController({
     }
   }
 
+  function isRoutePanelVisible() {
+    return (
+      Boolean(routePanel) &&
+      routePanel.classList.contains("is-visible") &&
+      !routePanel.classList.contains("hidden") &&
+      !routePanel.classList.contains("is-hiding")
+    );
+  }
+
+  function setRouteInfoExpanded(expanded) {
+    if (!routeInfoBtn) return;
+    const label = expanded ? "Hide route information" : "Show route information";
+    routeInfoBtn.setAttribute("aria-expanded", String(expanded));
+    routeInfoBtn.setAttribute("aria-label", label);
+    routeInfoBtn.title = label;
+  }
+
+  function setRouteInfoAvailable(available) {
+    if (!routeInfoBtn) return;
+    routeInfoBtn.hidden = !isPhone || !available;
+    if (!available) setRouteInfoExpanded(false);
+  }
+
   function showRoutePanel(options = {}) {
     const { animatePanel = true } = options;
     if (!routePanel) return;
+    setRouteInfoExpanded(true);
     if (panelHideTimer) {
       clearTimeout(panelHideTimer);
       panelHideTimer = null;
@@ -2583,6 +2712,7 @@ export function createMapController({
   function hideRoutePanel(options = {}) {
     const { immediate = false } = options;
     if (!routePanel) return;
+    setRouteInfoExpanded(false);
     if (panelHideTimer) {
       clearTimeout(panelHideTimer);
       panelHideTimer = null;
@@ -3125,6 +3255,7 @@ export function createMapController({
       lastEtaInfo.distanceMeters,
       lastEtaInfo.pathLatLngs,
       lastEtaInfo.pathNodeKeys,
+      { showPanel: true },
     );
   }
 
@@ -3148,6 +3279,7 @@ export function createMapController({
         lastEtaInfo.distanceMeters,
         lastEtaInfo.pathLatLngs,
         lastEtaInfo.pathNodeKeys,
+        { showPanel: true },
       );
       return;
     }
