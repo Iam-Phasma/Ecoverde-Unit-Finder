@@ -875,15 +875,9 @@ main {
   opacity: 0.35;
 }
 
-.parking-pin-badge {
-  border-color: #8f918f;
-  color: #6f7271;
-  background: #eef0ed;
-}
-
 .parking-pin-icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   display: block;
 }
 
@@ -896,30 +890,49 @@ main {
   border: 0;
 }
 
-.admin-pin-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #6a5d4b;
-  color: #4f3528;
-  display: inline-flex;
+.place-pin {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+}
+
+.place-pin--building {
+  --place-pin-color: #336fc9;
+}
+
+.place-pin--amenity {
+  --place-pin-color: #7a30d5;
+}
+
+.place-pin-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--place-pin-color);
+}
+
+.place-pin-content {
+  position: absolute;
+  left: 50%;
+  top: 41.7%;
+  transform: translate(-50%, -50%);
+  display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
 }
 
 .admin-pin-icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   display: block;
 }
 
-.admin-pin-badge--cluster {
-  border-color: #4f8f67;
-  color: #2e5f44;
-  background: #f4fff7;
+.place-pin-count {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.01em;

@@ -60,6 +60,10 @@ function parkingMarkerIconSvg() {
   return '<svg class="parking-pin-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h6l2 4m-8-4v8m0-8V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v9h2m8 0H9m4 0h2m4 0h2v-4m0 0h-5m3.5 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm-10 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></svg>';
 }
 
+function placePinHtml(category, content, label) {
+  return `<span class="place-pin place-pin--${category}" title="${escapeHtml(label)}"><svg class="place-pin-shape" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M11.906 1.994a8.002 8.002 0 0 1 8.09 8.421 7.996 7.996 0 0 1-1.297 3.957.996.996 0 0 1-.133.204l-.108.129c-.178.243-.37.477-.573.699l-5.112 6.224a1 1 0 0 1-1.545 0L5.982 15.26l-.002-.002a18.146 18.146 0 0 1-.309-.38l-.133-.163a.999.999 0 0 1-.13-.202 7.995 7.995 0 0 1 6.498-12.518Z"/></svg><span class="place-pin-content">${content}</span></span>`;
+}
+
 function parkingTooltipLabel(props = {}) {
   const details = [];
   if (props.capacity) details.push(`Capacity ${props.capacity}`);
@@ -92,6 +96,7 @@ export function createMapController() {
   bakedRenderer.addTo(map);
   map.whenReady(() => {
     const pane = map.createPane("buildingFootprints", map.getPane("overlayPane"));
+    pane.style.zIndex = "150";
     pane.style.pointerEvents = "none";
   });
   const buildingCanvas = L.canvas({
@@ -524,15 +529,15 @@ export function createMapController() {
         const marker = L.marker(center, {
           icon: L.divIcon({
             className: "admin-pin parking-pin",
-            html: `<span class="admin-pin-badge parking-pin-badge" title="${escapeHtml(label)}">${parkingMarkerIconSvg()}</span>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
+            html: placePinHtml("amenity", parkingMarkerIconSvg(), label),
+            iconSize: [36, 36],
+            iconAnchor: [18, 33],
           }),
           keyboard: false,
           zIndexOffset: 900,
         }).bindTooltip(label, {
           direction: "top",
-          offset: [0, -20],
+          offset: [0, -33],
           opacity: 0.92,
         });
         amenitiesSourceMarkers.push(marker);
@@ -1122,7 +1127,7 @@ export function createMapController() {
     for (const { feature, pin } of amenityPins) {
       const latlng = featureCenterLatLng(feature);
       if (!latlng) continue;
-      const marker = createAdministrativePin(latlng, pin);
+      const marker = createAdministrativePin(latlng, pin, "amenity");
       amenitiesSourceMarkers.push(marker);
       layers.amenities.addLayer(marker);
     }
@@ -1190,9 +1195,13 @@ export function createMapController() {
     return L.marker(latlng, {
       icon: L.divIcon({
         className: "admin-pin admin-pin-cluster",
-        html: `<span class="admin-pin-badge admin-pin-badge--cluster" title="${count} overlapping amenities">${count}</span>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 28],
+        html: placePinHtml(
+          "amenity",
+          `<span class="place-pin-count">${count}</span>`,
+          `${count} overlapping amenities`,
+        ),
+        iconSize: [36, 36],
+        iconAnchor: [18, 33],
       }),
       interactive: false,
       keyboard: false,
@@ -1292,9 +1301,13 @@ export function createMapController() {
     return L.marker(latlng, {
       icon: L.divIcon({
         className: "admin-pin admin-pin-cluster",
-        html: `<span class="admin-pin-badge admin-pin-badge--cluster" title="${count} overlapping administrative points">${count}</span>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 28],
+        html: placePinHtml(
+          "building",
+          `<span class="place-pin-count">${count}</span>`,
+          `${count} overlapping administrative points`,
+        ),
+        iconSize: [36, 36],
+        iconAnchor: [18, 33],
       }),
       interactive: false,
       keyboard: false,
@@ -1467,19 +1480,19 @@ export function createMapController() {
     return null;
   }
 
-  function createAdministrativePin(latlng, pin) {
+  function createAdministrativePin(latlng, pin, category = "building") {
     const iconHtml = administrativeIconSvg(pin.type);
     return L.marker(latlng, {
       icon: L.divIcon({
         className: "admin-pin",
-        html: `<span class="admin-pin-badge" title="${escapeHtml(pin.label)}">${iconHtml}</span>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 28],
+        html: placePinHtml(category, iconHtml, pin.label),
+        iconSize: [36, 36],
+        iconAnchor: [18, 33],
       }),
       keyboard: false,
     }).bindTooltip(pin.label, {
       direction: "top",
-      offset: [0, -20],
+      offset: [0, -33],
       opacity: 0.92,
     });
   }
