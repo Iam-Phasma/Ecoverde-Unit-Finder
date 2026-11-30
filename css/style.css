@@ -68,10 +68,15 @@ body.ui-size-6x {
 .welcome-find:focus-visible,
 .welcome-skip:focus-visible,
 .welcome-fields select:focus-visible,
-.leaflet-bar a:focus-visible,
 .skip-to-search:focus-visible {
   outline: 3px solid #0b57d0;
   outline-offset: 2px;
+}
+
+#map .leaflet-control a:focus,
+#map .leaflet-control button:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .search {

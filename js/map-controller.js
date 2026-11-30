@@ -85,6 +85,7 @@ export function createMapController({
   const map = L.map("map", {
     zoomControl: false,
     attributionControl: false,
+    keyboard: false,
     minZoom: isPhoneViewport.matches ? 17 : 15,
     maxZoom: isPhoneViewport.matches ? 20 : 22,
     preferCanvas: true,
@@ -113,6 +114,10 @@ export function createMapController({
   // Keep the non-interactive building canvas above the base map, below SVG overlays.
   bakedRenderer.addTo(map);
   map.whenReady(() => {
+    map.getContainer()
+      .querySelectorAll(".leaflet-control a, .leaflet-control button")
+      .forEach((control) => control.setAttribute("tabindex", "-1"));
+
     const pane = map.createPane("buildingFootprints", map.getPane("overlayPane"));
     pane.style.zIndex = "150";
     pane.style.pointerEvents = "none";
