@@ -266,7 +266,6 @@ export function createMapController({
   const routeDismissBtn = document.getElementById("route-dismiss");
   const routeClearBtn = document.getElementById("route-clear");
   const routeRerouteBtn = document.getElementById("route-reroute");
-  const routeInfoBtn = document.getElementById("route-info-toggle");
   const rerouteBanner = document.getElementById("reroute-banner");
 
   let highlighted = null;
@@ -357,18 +356,8 @@ export function createMapController({
     };
   }
 
-  routeInfoBtn?.addEventListener("click", () => {
-    if (isRoutePanelVisible()) {
-      hideRoutePanel();
-    } else {
-      showRoutePanel();
-    }
-  });
   routeDismissBtn?.addEventListener("click", () => {
     hideRoutePanel();
-    if (isPhone && routeInfoBtn && !routeInfoBtn.hidden) {
-      routeInfoBtn.focus({ preventScroll: true });
-    }
   });
   routeClearBtn?.addEventListener("click", () => clearSelection());
   routeRerouteBtn?.addEventListener("click", () => {
@@ -2274,7 +2263,6 @@ export function createMapController({
     const {
       preservePanel = false,
       preserveAvoidMarker = false,
-      preserveInfo = false,
     } = options;
     if (routeAnimId) {
       cancelAnimationFrame(routeAnimId);
@@ -2284,7 +2272,6 @@ export function createMapController({
     activeRoutePathLatLngs = null;
     updateTreeRouteOcclusion(null);
     lastEtaInfo = null;
-    if (!preserveInfo) setRouteInfoAvailable(false);
     if (!preserveAvoidMarker) {
       clearAvoidance();
       avoidMarker = null;
@@ -2376,7 +2363,6 @@ export function createMapController({
     clearRoute({
       preservePanel: fromReroute || keepPhonePanelOpen,
       preserveAvoidMarker: true,
-      preserveInfo: true,
     });
 
     if (fromReroute && avoidedEdgeKeys.size > 0 && avoidMarker) {
@@ -2623,7 +2609,6 @@ export function createMapController({
       pathNodeKeys,
       distanceMeters,
     );
-    setRouteInfoAvailable(true);
     if (options.showPanel ?? !isPhone) showRoutePanel(options);
     else hideRoutePanel({ immediate: true });
   }
@@ -2645,7 +2630,6 @@ export function createMapController({
     routeNarrativeEl.textContent = rerouteBlocked
       ? "No alternate route is available. Remove the road avoidance or move the start point."
       : "Route guidance is unavailable for this destination.";
-    setRouteInfoAvailable(true);
   }
 
   /** Renders the corner panel for block-only search with block details and unit count. */
@@ -2702,24 +2686,9 @@ export function createMapController({
     );
   }
 
-  function setRouteInfoExpanded(expanded) {
-    if (!routeInfoBtn) return;
-    const label = expanded ? "Hide route information" : "Show route information";
-    routeInfoBtn.setAttribute("aria-expanded", String(expanded));
-    routeInfoBtn.setAttribute("aria-label", label);
-    routeInfoBtn.title = label;
-  }
-
-  function setRouteInfoAvailable(available) {
-    if (!routeInfoBtn) return;
-    routeInfoBtn.hidden = !isPhone || !available;
-    if (!available) setRouteInfoExpanded(false);
-  }
-
   function showRoutePanel(options = {}) {
     const { animatePanel = true } = options;
     if (!routePanel) return;
-    setRouteInfoExpanded(true);
     if (panelHideTimer) {
       clearTimeout(panelHideTimer);
       panelHideTimer = null;
@@ -2742,7 +2711,6 @@ export function createMapController({
   function hideRoutePanel(options = {}) {
     const { immediate = false } = options;
     if (!routePanel) return;
-    setRouteInfoExpanded(false);
     if (panelHideTimer) {
       clearTimeout(panelHideTimer);
       panelHideTimer = null;

@@ -1,6 +1,13 @@
 // Bootstraps the map and wires up the search form + layers menu UI.
 import { createMapController } from "./map-controller.js?v=20261130-icons";
 
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  if (!["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
 const GITHUB_PAGES_HOST_PATTERN = /\.github\.io$/i;
 const GITHUB_PAGES_REPO_PATH = "/Ecoverde-Unit-Finder";
 const VERCEL_HOSTNAME = "ecoverde-unit-finder.vercel.app";
@@ -956,7 +963,7 @@ function setupWelcomeOverlay() {
   syncOptions();
   document.body.classList.add("welcome-open");
   overlay.classList.remove("hidden");
-  blockEl.focus();
+  if (!window.matchMedia("(pointer: coarse)").matches) blockEl.focus();
 }
 
 function applyDeepLinkViewState() {

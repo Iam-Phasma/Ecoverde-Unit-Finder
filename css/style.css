@@ -59,22 +59,12 @@ body.ui-size-6x {
   transform: translateY(0);
 }
 
-.search button:focus-visible,
-.search select:focus-visible,
-.recent-item:focus-visible,
-.route-actions button:focus-visible,
-.route-share:focus-visible,
-.route-info-toggle:focus-visible,
-.welcome-find:focus-visible,
-.welcome-skip:focus-visible,
-.welcome-fields select:focus-visible,
-.skip-to-search:focus-visible {
-  outline: 3px solid #0b57d0;
-  outline-offset: 2px;
-}
-
 #map .leaflet-control a:focus,
-#map .leaflet-control button:focus {
+#map .leaflet-control button:focus,
+.search :is(button, select, input):focus,
+.route-panel button:focus,
+.welcome :is(button, select):focus,
+.skip-to-search:focus {
   outline: none;
   box-shadow: none;
 }
@@ -131,11 +121,6 @@ body.ui-size-6x {
   background: #8fae9b;
   color: rgba(255, 255, 255, 0.82);
   cursor: not-allowed;
-}
-
-.search button:focus-visible,
-.search select:focus-visible {
-  box-shadow: 0 0 0 2px rgba(11, 87, 208, 0.25);
 }
 
 @media (min-width: 721px) {
@@ -1168,27 +1153,6 @@ main {
   display: block;
 }
 
-.route-info-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 2.45rem;
-  min-width: 2.45rem;
-  height: 2.45rem;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-  box-shadow: none;
-  cursor: pointer;
-}
-
-.route-info-toggle[hidden] {
-  display: none;
-}
-
 .route-panel {
   position: absolute;
   left: 1rem;
@@ -1904,7 +1868,6 @@ main {
 
 body.welcome-open .search,
 body.welcome-open .recenter-control,
-body.welcome-open .route-info-toggle,
 body.welcome-open .leaflet-control-rotate,
 body.welcome-open .lyket-button {
   opacity: 0;
