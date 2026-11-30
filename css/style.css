@@ -1072,6 +1072,12 @@ main {
   display: block;
 }
 
+.gate-marker--phone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .gate-marker-handle {
   width: 26px;
   height: 26px;

@@ -1,5 +1,5 @@
 // Bootstraps the map and wires up the search form + layers menu UI.
-import { createMapController } from "./map-controller.js?v=20261130-no-double-tap";
+import { createMapController } from "./map-controller.js?v=20261130-phone-start-drag";
 
 const GITHUB_PAGES_HOST_PATTERN = /\.github\.io$/i;
 const GITHUB_PAGES_REPO_PATH = "/Ecoverde-Unit-Finder";
@@ -97,7 +97,7 @@ if (isPhone) {
   }
 }
 
-const controller = createMapController({ enableRotation });
+const controller = createMapController({ enableRotation, isPhone });
 controller.loadData("data/ecoverde.geojson");
 
 const LAYER_PREFS_STORAGE_KEY = "ecoverde:layer-visibility:v2";

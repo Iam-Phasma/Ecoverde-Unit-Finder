@@ -72,7 +72,10 @@ function parkingTooltipLabel(props = {}) {
   return details.length ? `Parking · ${details.join(" · ")}` : "Parking";
 }
 
-export function createMapController({ enableRotation = false } = {}) {
+export function createMapController({
+  enableRotation = false,
+  isPhone = false,
+} = {}) {
   const isPhoneViewport = window.matchMedia("(max-width: 720px)");
   // Keep rotated phone canvases within mobile browser size limits.
   const rendererPadding = enableRotation ? 0.25 : 0.95;
@@ -2204,13 +2207,13 @@ export function createMapController({ enableRotation = false } = {}) {
     const [lon, lat] = roadGraph.nodes.get(gateNodeKey);
     gateMarker = L.marker([lat, lon], {
       icon: L.divIcon({
-        className: "gate-marker",
+        className: isPhone ? "gate-marker gate-marker--phone" : "gate-marker",
         html: '<div class="gate-marker-handle">✥</div>',
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
+        iconSize: isPhone ? [44, 44] : [26, 26],
+        iconAnchor: isPhone ? [22, 22] : [13, 13],
       }),
       draggable: true,
-      autoPan: true,
+      autoPan: !isPhone,
       title: "Drag to move the starting point",
     });
     gateMarker.on("dragstart", pauseRouteAnimation);
@@ -2259,12 +2262,12 @@ export function createMapController({ enableRotation = false } = {}) {
     const [lon, lat] = roadGraph.nodes.get(gateNodeKey);
     gateMarker.setLatLng([lat, lon]);
 
-    if (activeDest) showRoute();
+    if (activeDest) showRoute({ fitRoute: !isPhone });
   }
 
   /** Recomputes and (re)draws the route to the active destination, always using drivable roads. */
   function showRoute(options = {}) {
-    const { fromReroute = false } = options;
+    const { fromReroute = false, fitRoute = true } = options;
     if (!activeDest) return;
     showGateMarker();
     clearRoute({ preservePanel: fromReroute, preserveAvoidMarker: true });
@@ -2298,7 +2301,7 @@ export function createMapController({ enableRotation = false } = {}) {
       unsnapPoint(roadGraph, destSnapKey);
       const routeBounds = L.latLngBounds(pathLatLngs);
       if (bounds) routeBounds.extend(bounds);
-      if (!fromReroute) {
+      if (!fromReroute && fitRoute) {
         map.fitBounds(routeBounds, { maxZoom: 19, padding: [60, 60] });
       }
       animateRoute(pathLatLngs, route.keys, destCenter, {
@@ -2320,7 +2323,7 @@ export function createMapController({ enableRotation = false } = {}) {
         ]);
         if (bounds) blockedBounds.extend(bounds);
         map.fitBounds(blockedBounds, { maxZoom: 19, padding: [60, 60] });
-      } else if (bounds) {
+      } else if (bounds && fitRoute) {
         map.fitBounds(bounds, { maxZoom: 20, padding: [80, 80] });
       }
     }
