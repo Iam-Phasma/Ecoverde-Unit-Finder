@@ -92,6 +92,7 @@ export function createMapController({ enableRotation = false } = {}) {
     zoomSnap: 1,
     zoomDelta: 1,
     scrollWheelZoom: false,
+    doubleClickZoom: !window.matchMedia("(pointer: coarse)").matches,
     ...(enableRotation && {
       rotate: true,
       touchRotate: true,

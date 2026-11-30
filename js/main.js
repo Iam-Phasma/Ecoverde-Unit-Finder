@@ -1,5 +1,5 @@
 // Bootstraps the map and wires up the search form + layers menu UI.
-import { createMapController } from "./map-controller.js?v=20261130-gesture-control";
+import { createMapController } from "./map-controller.js?v=20261130-no-double-tap";
 
 const GITHUB_PAGES_HOST_PATTERN = /\.github\.io$/i;
 const GITHUB_PAGES_REPO_PATH = "/Ecoverde-Unit-Finder";

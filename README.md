@@ -13,6 +13,7 @@ Explore: **[Ecoverde Unit Finder](https://ecoverde-unit-finder.vercel.app/)**
 - Re-route by marking a road segment to avoid, then tap the marker again to remove that avoidance.
 - Use optional overlays like street names, obstacles, and administrative points.
 - On a phone, pinch to zoom or twist two fingers to rotate. Each gesture stays in its chosen mode until you lift your fingers; tap the compass to return north.
+- On touch-first devices, use pinch rather than double-tap to zoom the map.
 
 ## Data source & license
 
