@@ -3397,6 +3397,7 @@ export function createMapController({
     highlightBuilding,
     highlightCityBlock,
     clearSelection,
+    hasActiveRoute: () => Boolean(activeDest && lastEtaInfo),
     setLayerVisibility,
     setWelcomeDriftActive,
     isRoutePanelOpen: () =>

@@ -620,10 +620,18 @@ controller.blockSelect.addEventListener("change", () => {
   setFindIconForIdleState();
   updateFindButtonState();
 });
-controller.lotSelect.addEventListener("change", () => {
+controller.lotSelect.addEventListener("change", (event) => {
   setFindLabel("Find");
   setFindIconForIdleState();
   updateFindButtonState();
+  if (
+    isPhoneDevice &&
+    event.isTrusted &&
+    controller.lotSelect.value &&
+    controller.hasActiveRoute()
+  ) {
+    searchForm.requestSubmit();
+  }
 });
 routeClearButton?.addEventListener("click", () => {
   setFindIconForIdleState();

@@ -1169,21 +1169,19 @@ main {
 }
 
 .route-info-toggle {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 0.65rem);
-  left: calc(env(safe-area-inset-left, 0px) + 3.65rem);
-  z-index: 1100;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  flex: 0 0 auto;
+  width: 2.45rem;
+  min-width: 2.45rem;
+  height: 2.45rem;
   padding: 0;
-  border: 2px solid var(--building-line);
+  border: 0;
   border-radius: 10px;
-  background: var(--panel-bg);
-  color: var(--accent);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -1442,27 +1440,35 @@ main {
     margin-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .leaflet-control-rotate {
-    background: transparent;
-    border: none;
-    box-shadow: none;
+  #map .leaflet-control-rotate,
+  #map .leaflet-control-rotate.leaflet-bar {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
 
-  .leaflet-control-rotate a {
-    background: transparent;
-    border: none !important;
-    box-shadow: none;
+  #map .leaflet-control-rotate a,
+  #map .leaflet-control-rotate a:hover {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: 0;
+    background-image: none !important;
+  }
+
+  #map .leaflet-control-rotate a::before,
+  #map .leaflet-control-rotate a::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  #map .leaflet-control-rotate a {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 36px;
     height: 36px;
     color: #ffffff;
-  }
-
-  .leaflet-control-rotate a:hover {
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 4px;
   }
 
   .leaflet-control-rotate a:focus-visible {
